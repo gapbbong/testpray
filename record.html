@@ -1,0 +1,1350 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+
+  <title>기도제목 기록</title>
+  <script src="/app-config.js"></script>
+
+  <style>
+    :root {
+  --bg-gradient: radial-gradient(circle at top, #1c1f3a, #0d0e16);
+  --text-bright: #ffffff;
+  --text-dim: #cccccc;
+  --accent-gold: #ffdf6b;
+  --blue: #4f9cff;
+  --blue-dark: #367de3;
+  --card-bg: rgba(255, 255, 255, 0.07);
+  --border-light: rgba(255, 255, 255, 0.2);
+  --shadow: 0 4px 14px rgba(255, 255, 255, 0.1);
+  --shadow-hover: 0 6px 18px rgba(255, 255, 255, 0.15);
+  --radius: 14px;
+  --line-height: 1.6;
+}
+
+body {
+  font-family: "Noto Sans KR", sans-serif;
+  background: var(--bg-gradient);
+  color: var(--text-bright);
+  margin: 0;
+  padding: 20px;
+  text-align: center;
+  min-height: 100vh;
+  font-size: clamp(15px, 2.4vw, 18px); /* ✅ 화면 폭에 따라 15~18px 자동 조절 */
+}
+
+/* 🔹 제목 */
+h2 {
+  text-align: center;
+  font-weight: 700;
+  font-size: clamp(26px, 5vw, 32px);
+  color: var(--accent-gold);
+  margin-bottom: 24px;
+}
+
+/* 🔹 멤버 섹션 카드 */
+.member-section {
+  background: var(--card-bg);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 16px 14px;
+  margin-bottom: 20px;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+.member-section:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-hover);
+}
+
+.member-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;   /* ✅ 세로 중앙 정렬 */
+  margin-bottom: 10px;
+  gap: 10px;
+}
+
+.member-name {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text-bright);
+  display: flex;
+  align-items: center;   /* ✅ 텍스트 수직 중앙 */
+  height: 38px;          /* ✅ 버튼보다 약간 크게 보정 */
+  padding-left: 2px;     /* ✅ 좌측 여백 미세 보정 */
+  font-size: clamp(21px, 2.8vw, 24px);
+}
+
+.save-btn {
+  background: var(--blue);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 0 16px;
+  font-size: 14px;
+  height: 38px;           /* ✅ member-name과 같은 높이 */
+  display: flex;
+  align-items: center;    /* ✅ 텍스트 수직 중앙 */
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+  box-sizing: border-box;
+  font-size: clamp(16px, 2.5vw, 19px);
+}
+
+.save-btn:hover {
+  background: var(--blue-dark);
+  transform: translateY(-1px);
+}
+
+.save-btn:disabled {
+  background: #555;
+  color: #ccc;
+  cursor: not-allowed;
+}
+
+/* 🔹 텍스트 입력칸 */
+textarea {
+  width: 100%;
+  border: 1px solid var(--border-light);
+  border-radius: 8px;
+  padding: 10px;
+  font-size: 15px;
+  line-height: var(--line-height);
+  resize: vertical;
+  box-sizing: border-box;
+  color: var(--text-bright);
+  background: rgba(255, 255, 255, 0.08);
+  font-family: inherit;
+  overflow-y: hidden; /* 스크롤바 숨기기 */
+  transition: height 0.2s ease; /* 부드러운 높이 변화 */
+  font-size: clamp(19px, 2.5vw, 22px);  
+  color: #fff; /* 완전 흰색 텍스트 */
+  font-weight: 400; /* 조금 더 두껍게 */
+  letter-spacing: 0.1px; /* 가독성 향상 */
+  line-height: 1.45; /* ✅ 높이 계산 안정화 */
+  min-height: 72px;  /* ✅ 기본 여유 확보 */  
+}
+textarea:focus {
+  border-color: var(--blue);
+  background: rgba(255, 255, 255, 0.12);
+  outline: none;
+}
+
+/* 🔹 작성시간 */
+.timestamp {
+  text-align: right;
+  font-size: 13px;
+  color: var(--text-dim);
+  margin-top: 6px;
+  font-size: clamp(13px, 2.2vw, 15px);
+}
+
+/* 🔹 로딩 문구 */
+#loading {
+  text-align: center;
+  color: var(--accent-gold);
+  font-size: 16px;
+  margin-top: 30px;
+}
+
+/* 🔹 반응형 */
+@media (max-width: 600px) {
+/*
+  .member-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }*/
+  .save-btn {
+    align-self: flex-end;
+  }
+}
+.save-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.save-btn:not(:disabled) {
+  opacity: 1;
+  cursor: pointer;
+}
+/* ✅ 상단 바 스타일 */
+.top-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+  position: sticky;
+  top: 0;
+  background: var(--bg-gradient);
+  z-index: 10;
+  padding: 6px 10px;
+}
+
+/* 제목은 가운데 정렬 */
+.top-bar h2 {
+  flex: 1;
+  text-align: center;
+  font-weight: 700;
+  font-size: clamp(20px, 5vw, 26px);
+  color: var(--accent-gold);
+  margin: 0;
+  font-size: clamp(24px, 5vw, 34px); /* 이미 반응형 */
+}
+
+/* 홈 / 공유 버튼 */
+.home-btn, .share-btn {
+  background: none;
+  border: none;
+  font-size: 24px;
+  color: var(--accent-gold);
+  cursor: pointer;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+  font-size: clamp(22px, 4vw, 30px);
+}
+
+.home-btn:hover, .share-btn:hover {
+  transform: scale(1.2);
+  opacity: 0.85;
+}
+/* 🔄 모래시계 아이콘 회전 애니메이션 */
+#loading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px; /* 아이콘과 텍스트 간격 */
+  font-size: clamp(16px, 3vw, 20px);
+}
+
+#loading::before {
+  content: "⏳";
+  display: inline-block;
+  animation: spin 1.5s linear infinite;
+  transform-origin: center;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+#loading {
+  text-align: center;
+  font-size: clamp(16px, 3vw, 20px);
+  color: #ddd;
+  letter-spacing: 0.5px;
+}
+/* ✅ 중앙 토스터 로딩 메시지 */
+.toast-loading {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(0, 0, 0, 0.8);
+  color: #ffdf6b;
+  padding: 16px 28px;
+  border-radius: 12px;
+  font-size: clamp(16px, 3vw, 20px);
+  display: none;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  z-index: 999;
+  white-space: nowrap;   /* 🔸 줄바꿈 방지 */
+  text-align: center;    /* 🔸 중앙 정렬 (보호용) */
+  max-width: 90vw;       /* 🔸 혹시 너무 길어지면 화면 넘지 않게 */
+}
+
+/* 모래시계 회전 애니메이션 */
+.toast-loading::before {
+  content: "⏳";
+  display: inline-block;
+  animation: spin 1.2s linear infinite;
+  transform-origin: center;
+}
+/* ✅ 로딩 메시지 고정 위치 */
+#loading {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  color: var(--accent-gold);
+  font-size: clamp(16px, 3vw, 20px);
+  letter-spacing: 0.5px;
+  z-index: 5;
+  width: 100%;
+}
+
+/* ✅ 메인 콘텐츠 컨테이너 (로딩 아래 겹치지 않게 설정) */
+#memberContainer {
+  margin-top: 40px; /* 상단 여백 추가로 안정적 위치 확보 */
+  transition: opacity 0.3s ease;
+}
+
+/* ✅ 응답노트 모달 (record.html 톤앤매너 일치) */
+.modal {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: rgba(0, 0, 0, 0.65);
+  z-index: 9999;
+  backdrop-filter: blur(4px);
+}
+
+.modal-content {
+  background: var(--card-bg);
+  border: 1px solid var(--border-light);
+  color: var(--text-bright);
+  border-radius: var(--radius);
+  padding: 22px 20px;
+  width: 90%;
+  max-width: 420px;
+  box-shadow: var(--shadow);
+  animation: fadeIn 0.25s ease;
+  font-family: "Noto Sans KR", sans-serif;
+}
+
+/* 제목 */
+.modal-content h3 {
+  margin-top: 0;
+  text-align: center;
+  color: var(--accent-gold);
+  font-size: clamp(20px, 4vw, 26px);
+  font-weight: 700;
+  margin-bottom: 18px;
+}
+
+/* 섹션 구분 */
+.note-section {
+  margin-bottom: 18px;
+  text-align: left;
+}
+
+.note-section label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--accent-gold);
+  font-size: 15px;
+}
+
+/* 응답 상태 버튼들 */
+.note-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+.note-option {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text-bright);
+  border: 1px solid var(--border-light);
+  border-radius: 8px;
+  padding: 8px 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-size: 15px;
+}
+.note-option:hover {
+  background: var(--blue-dark);
+}
+.note-option.active {
+  background: var(--blue);
+  border-color: var(--blue-dark);
+  color: #fff;
+}
+
+/* 메모 입력 */
+#noteMemo {
+  width: 100%;
+  min-height: 80px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--border-light);
+  border-radius: 8px;
+  padding: 10px;
+  font-size: 15px;
+  color: var(--text-bright);
+  resize: vertical;
+  font-family: inherit;
+}
+#noteMemo:focus {
+  border-color: var(--blue);
+  outline: none;
+}
+
+/* 공개 설정 & 비밀번호 */
+#notePrivacy, #notePassword {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-light);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-bright);
+  font-size: 15px;
+}
+
+/* 버튼들 */
+.modal-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.modal-actions button {
+  background: var(--blue);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 18px;
+  font-size: 15px;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+}
+
+.modal-actions button:hover {
+  background: var(--blue-dark);
+  transform: translateY(-1px);
+}
+
+/* 부드러운 등장 효과 */
+@keyframes fadeIn {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+  </style>
+</head>
+<body>
+<!-- ✅ 상단 헤더 -->
+<div class="top-bar">
+  <button class="home-btn" onclick="goHome()">🏠</button>
+  <h2 id="title">그룹명 기도제목</h2>
+  <button class="share-btn" onclick="shareGroup()">🔗</button>
+</div>
+  <div id="loading"> 기도제목을 불러오는 중...</div>
+  <div id="memberContainer" style="display:none;"></div>
+
+  <script>
+    const scriptURL = CONFIG.GAS_URL;
+	
+	// ✅ VAPID 키 변환 함수 (필수)
+function urlBase64ToUint8Array(base64String) {
+  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding)
+    .replace(/-/g, "+")
+    .replace(/_/g, "/");
+  const rawData = window.atob(base64);
+  return Uint8Array.from([...rawData].map((c) => c.charCodeAt(0)));
+}
+
+
+    /* ✅ Service Worker 등록 (자동 업데이트 + 푸시 수신용) */
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").then((reg) => {
+        console.log("✅ Service Worker 등록 완료:", reg.scope);
+
+        // 새 버전 감지 시 자동 업데이트 반영
+        reg.addEventListener("updatefound", () => {
+          const newSW = reg.installing;
+          newSW.addEventListener("statechange", () => {
+            if (newSW.state === "installed" && navigator.serviceWorker.controller) {
+              console.log("⚡ 새 버전 감지 → 페이지 새로고침");
+              alert("🔄 새로운 버전이 배포되었습니다.\n페이지를 새로고침합니다.");
+              window.location.reload();
+            }
+          });
+        });
+      }).catch(err => console.error("❌ Service Worker 등록 실패:", err));
+    }
+
+    // ✅ URL에서 gid 가져오기
+    const params = new URLSearchParams(window.location.search);
+    const groupId = params.get("gid");
+
+// ✅ 그룹정보 및 구성원 불러오기 (안전한 버전)
+async function loadGroupMembers() {
+  const adminId = localStorage.getItem("adminId") || "";
+  let group = null;
+
+  try {
+    if (adminId) {
+      // 🟢 관리자 로그인 상태 → getGroups 사용
+      const res = await fetch(`${scriptURL}?mode=getGroups&adminId=${adminId}`);
+      const json = await res.json();
+
+      if (json && Array.isArray(json.groups)) {
+        group = json.groups.find(g => g.그룹ID === groupId) || null;
+      } else {
+        console.warn("⚠️ getGroups 응답에 groups 배열이 없음:", json);
+      }
+    } else {
+      // 🟡 로그인 안 된 상태 → getGroupById 사용
+      const res = await fetch(`${scriptURL}?mode=getGroupById&groupId=${groupId}`);
+      const json = await res.json();
+      if (json && json.group) {
+        group = json.group;
+      } else {
+        console.warn("⚠️ getGroupById 응답에 group 데이터 없음:", json);
+      }
+    }
+  } catch (err) {
+    console.error("❌ 그룹 불러오기 오류:", err);
+  }
+
+  const title = document.getElementById("title");
+  const loading = document.getElementById("loading");
+  const container = document.getElementById("memberContainer");
+
+  if (!group) {
+    title.textContent = "그룹을 찾을 수 없습니다.";
+    loading.textContent = "⚠️ 그룹 정보가 존재하지 않습니다.";
+    return;
+  }
+
+  title.textContent = `${group.그룹명} 기도제목`;
+  loading.style.opacity = "0";
+setTimeout(() => {
+  loading.style.display = "none";
+  container.style.display = "block";
+  container.style.opacity = "1";
+}, 250);
+
+  const members = group.구성원목록
+    ? group.구성원목록.split(",").map(s => s.trim())
+    : [];
+  renderMembers(members, group.그룹ID, group.그룹명);
+}
+
+    // ✅ 각 멤버별 섹션 생성 + 토스터 메시지 표시
+async function renderMembers(members, groupId, groupName) {
+  const container = document.getElementById("memberContainer");
+  const toast = document.getElementById("toastLoading");
+  container.innerHTML = "";
+
+  // 🔸 중앙 토스터 메시지 표시
+  toast.style.display = "flex";
+
+  for (const member of members) {
+    const section = document.createElement("div");
+    section.className = "member-section";
+
+    const header = document.createElement("div");
+    header.className = "member-header";
+    header.innerHTML = `
+  <div class="member-name" style="flex:1; text-align:left;">
+    ${member}
+    <button class="note-btn" 
+  onclick="showPrayerNote('${member}', '${groupId}')"
+  style="margin-left:8px; font-size:18px; background:none; border:none; cursor:pointer;">📝</button>
+
+  </div>
+  <button id="save-${member}" class="save-btn" style="margin-left:auto;" disabled 
+  onclick="savePrayer('${groupId}','${member}', this, '${groupName}')">저장</button>
+`;
+
+    const textarea = document.createElement("textarea");
+    textarea.className = "prayer-input";
+    textarea.placeholder = "최근 기도제목 불러오는 중...";
+    textarea.id = `prayer-${member}`;
+
+    const timestamp = document.createElement("div");
+    timestamp.className = "timestamp";
+    timestamp.id = `time-${member}`;
+    timestamp.textContent = "작성 전";
+
+    section.appendChild(header);
+    section.appendChild(textarea);
+    section.appendChild(timestamp);
+    container.appendChild(section);
+
+    // ✅ 입력 시 자동 높이 + 저장버튼 활성화
+    textarea.addEventListener("input", () => {
+      textarea.style.height = "auto";
+      textarea.style.height = textarea.scrollHeight + "px";
+      const btn = section.querySelector(".save-btn");
+      if (btn) btn.disabled = false;
+    });
+
+    // ✅ 최근 기도제목 불러오기
+    await loadRecentPrayer(groupId, member, textarea);
+
+// ✅ 내용 반영 후 높이 자동 조정
+//setTimeout(() => adjustHeight(textarea), 600); // 살짝 더 여유있게
+
+  // ✅ 모든 멤버 데이터 로딩 완료 후 → 토스터 메시지 숨기기
+}
+  toast.style.display = "none";
+}
+
+// ✅ 렌더 완료 후 textarea 높이 재보정 (뒤로가기 대비)
+setTimeout(() => {
+  document.querySelectorAll("textarea").forEach((el) => {
+    el.style.height = "auto";
+    el.style.height = el.scrollHeight + 8 + "px";
+  });
+}, 800);
+
+    // ✅ 최근 기도제목 불러오기
+    if (data && (data.prayers || data.prayer)) {
+  // ✅ 새 구조(배열) 또는 예전 구조 모두 대응
+  const prayerText = Array.isArray(data.prayers)
+    ? data.prayers.filter(p => p && p.trim() !== "").join("\n")
+    : data.prayer || "";
+
+  textareaElement.value = prayerText;
+  document.getElementById(`time-${member}`).textContent = timeAgo(data.time);
+  setTimeout(() => adjustHeight(textareaElement), 0); 
+}
+ catch (err) {
+        console.error("기도제목 불러오기 오류:", err);
+      }
+	  // ✅ 모든 멤버의 기도제목 불러온 뒤 한번 더 전체 보정
+setTimeout(() => {
+  document.querySelectorAll("textarea").forEach(el => {
+    el.style.height = "auto";
+    el.style.height = el.scrollHeight + 8 + "px";
+  });
+  console.log("🔁 최종 높이 보정 완료");
+}, 800);
+}
+	
+    // ✅ 기도제목 저장 (정상 버전)
+async function savePrayer(groupId, member, btn, groupName) {
+  btn.textContent = "저장 중...";
+  btn.disabled = true;
+
+  const textarea = document.getElementById(`prayer-${member}`);
+  const prayer = textarea.value.trim();
+
+  if (!prayer) {
+    alert("🙏 기도제목을 입력하세요!");
+    btn.textContent = "저장";
+    btn.disabled = false;
+    return;
+  }
+
+  // ✅ 여러 줄을 배열로 변환 (줄바꿈 단위)
+  const prayers = prayer
+    .split(/\r?\n+/)
+    .map(t => t.trim())
+    .filter(t => t.length > 0);
+
+  // ✅ 전송 데이터
+  const payload = {
+    mode: "savePrayer",
+    groupId,
+    groupName,
+    member,
+    prayers, // 배열로 전송
+  };
+
+  try {
+    const res = await fetch(scriptURL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+
+    const result = await res.json();
+
+    if (result.success) {
+      btn.textContent = "✅ 저장됨";
+      btn.disabled = true;
+    } else {
+      alert("⚠️ 저장 실패: " + (result.message || "서버 오류"));
+      btn.textContent = "저장";
+      btn.disabled = false;
+    }
+  } catch (err) {
+    console.error(err);
+    alert("서버 오류가 발생했습니다.");
+    btn.textContent = "저장";
+    btn.disabled = false;
+  }
+}
+
+// ✅ 3초 뒤 다시 "저장"으로 복귀
+setTimeout(() => {
+  btn.textContent = "저장";
+  btn.disabled = true;
+}, 3000);
+// ✅ 저장 성공 시 → 푸시 알림 발송 (관리자/멤버 전체)
+try {
+  await fetch("/.netlify/functions/notify", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      groupId,
+      title: "🙏 새로운 기도제목",
+      message: `${member}님이 새로운 기도제목을 등록했습니다.`,
+      icon: "/icon-192.png"
+    }),
+  });
+  console.log("📢 알림 발송 요청 완료:", groupId);
+} catch (err) {
+  console.error("⚠️ 알림 발송 오류:", err);
+}
+
+    } else {
+      btn.textContent = "다시 저장";
+      btn.disabled = false;
+      alert("⚠️ 저장 실패: " + (result.message || "서버 오류"));
+    }
+
+    // 🔹 푸시 알림 설정 로직 (✅ 함수 내부로 이동)
+    // ✅ 알림 권한 확인 및 요청
+if ("Notification" in window && navigator.serviceWorker) {
+  const permission = Notification.permission;
+
+  if (permission === "granted") {
+    console.log("✅ 이미 알림 권한이 허용됨");
+    subscribeToPush(groupId);
+
+  } else if (permission === "denied") {
+    console.warn("🚫 사용자가 알림을 차단함");
+    showNotifyIcon();
+
+  } else {
+    // ✅ default일 때 자동으로 권한 요청
+    console.log("🔔 알림 권한 요청 중...");
+    Notification.requestPermission().then(result => {
+      if (result === "granted") {
+        console.log("✅ 알림 권한 허용됨");
+        subscribeToPush(groupId);
+      } else if (result === "denied") {
+        console.warn("❌ 사용자가 알림 요청을 거절함");
+        showNotifyIcon();
+      } else {
+        console.log("⏸ 사용자가 응답하지 않음");
+      }
+    });
+  }
+} else {
+  console.warn("이 브라우저에서는 알림을 지원하지 않습니다.");
+}
+
+  } catch (err) {
+    console.error("❌ 저장 오류:", err);
+    btn.textContent = "저장 실패";
+    btn.disabled = false;
+  }
+}
+// ✅ 중복 저장 방지된 실제 구독 처리
+async function subscribeToPush(groupId) {
+  try {
+    const reg = await navigator.serviceWorker.ready;
+
+    // ✅ 1️⃣ 기존 구독 확인
+    const existingSub = await reg.pushManager.getSubscription();
+    if (existingSub) {
+      console.log("🟢 기존 구독 존재 — 재등록하지 않고 서버 확인만 수행");
+      await saveSubscription(existingSub, groupId);
+      return;
+    }
+
+    // ✅ 2️⃣ 새 구독 생성
+    console.log("📢 새 구독 생성 중...");
+    const newSub = await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey:
+        "BI18lvSQsbHQtOQq7r7E5kx_nHAC9pvHdjgN16yTd2cs38vQgbniDUiOnV6ja8OceKY9ku_q2RyC1owPsfghJeE",
+    });
+
+    // ✅ 3️⃣ 새 구독 저장
+    await saveSubscription(newSub, groupId);
+    console.log("✅ 새 구독 생성 및 서버 저장 완료");
+  } catch (err) {
+    console.error("❌ 구독 처리 중 오류:", err);
+  }
+}
+
+// ✅ 실제 서버 저장 함수 (중복 endpoint 방지)
+async function saveSubscription(subscription, groupId) {
+  if (!subscription) return;
+  try {
+    const endpoint = subscription.endpoint;
+    const lastSaved = localStorage.getItem("lastSavedEndpoint");
+
+    // ✅ 동일 endpoint 중복 방지
+    if (lastSaved === endpoint) {
+      console.log("⚠️ 이미 저장된 endpoint — 중복 저장 방지");
+      return;
+    }
+
+    localStorage.setItem("lastSavedEndpoint", endpoint);
+
+    const res = await fetch("https://testpray.netlify.app/.netlify/functions/saveSubscription", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ subscription, groupId }),
+    });
+    const text = await res.text();
+    console.log("[Push] saveSubscription 응답:", text);
+  } catch (err) {
+    console.error("[Push] saveSubscription 오류:", err);
+  }
+}
+
+// ✅ 구독정보를 Netlify → GAS로 저장
+async function saveSubscription(subscription) {
+  try {
+    const res = await fetch("https://testpray.netlify.app/.netlify/functions/saveSubscription", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        subscription,
+        groupId
+      }),
+    });
+    const text = await res.text();
+    console.log("[Push] saveSubscription 응답:", text);
+  } catch (err) {
+    console.error("[Push] saveSubscription 오류:", err);
+  }
+}
+
+// 🔹 알림 아이콘 표시 (거절 시)
+function showNotifyIcon() {
+  if (document.getElementById("notifyIcon")) return; // 중복 방지
+
+  const icon = document.createElement("button");
+  icon.id = "notifyIcon";
+  icon.textContent = "🔔";
+  icon.title = "알림을 다시 설정하려면 클릭하세요";
+  icon.style.cssText = `
+    position: fixed; bottom: 24px; right: 24px;
+    background: #333; color: #ffdf6b; border: none;
+    border-radius: 50%; width: 56px; height: 56px;
+    font-size: 26px; cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    z-index: 10000;
+  `;
+  icon.onclick = () => {
+    Notification.requestPermission().then(result => {
+      if (result === "granted") {
+        alert("🎉 알림이 다시 활성화되었습니다!");
+        icon.remove();
+        subscribeToPush(groupId);
+      } else {
+        alert("⚠️ 여전히 알림이 비활성화 상태입니다.");
+      }
+    });
+  };
+  document.body.appendChild(icon);
+}
+
+function timeAgo(isoTime) {
+  if (!isoTime) return "작성시간 없음";
+
+  // ✅ 형식 통일: 공백/마침표/한글AMPM/영문AMPM 모두 인식
+  const clean = isoTime
+    .replace(/\s+/g, " ")
+    .replace(/\./g, ". ")
+    .replace(/AM|am|오전/g, "오전")
+    .replace(/PM|pm|오후/g, "오후")
+    .trim();
+
+  // ✅ 정규식 (오전/오후, AM/PM 모두 대응)
+  const match = clean.match(
+    /(\d{4})[.\s-]*(\d{1,2})[.\s-]*(\d{1,2})[.\s]*(오전|오후)\s*(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?/
+  );
+
+  // ✅ ISO 포맷도 허용
+  let past;
+  if (match) {
+    let [_, y, m, d, ampm, h, min, s = "00"] = match;
+    h = Number(h);
+    if (ampm === "오후" && h < 12) h += 12;
+    if (ampm === "오전" && h === 12) h = 0;
+    past = new Date(
+      `${y}-${m.padStart(2, "0")}-${d.padStart(2, "0")}T${String(h).padStart(
+        2,
+        "0"
+      )}:${min}:${s}`
+    );
+  } else {
+    // ✅ 예: "2025-11-03T16:37:40" 같은 ISO 문자열
+    past = new Date(isoTime);
+  }
+
+  if (isNaN(past)) return "시간 오류";
+
+  const diff = (Date.now() - past) / 1000;
+  if (diff < 60) return "방금 전";
+  if (diff < 3600) return `${Math.floor(diff / 60)}분 전`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)}시간 전`;
+  if (diff < 2592000) return `${Math.floor(diff / 86400)}일 전`;
+  return `${Math.floor(diff / 2592000)}달 전`;
+}
+
+// 📱 iOS Safari 전용 안내 배너
+if (/iPhone|iPad|iPod/.test(navigator.userAgent) && !window.navigator.standalone) {
+  const banner = document.createElement("div");
+  banner.textContent = "📱 iPhone에서는 Safari → 공유 → 홈화면에 추가 후 푸시 알림을 받을 수 있습니다.";
+  banner.style.cssText = `
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: rgba(0,0,0,0.85);
+    color: #ffdf6b;
+    padding: 12px;
+    font-size: 15px;
+    text-align: center;
+    z-index: 9999;
+  `;
+  document.body.appendChild(banner);
+}
+
+    loadGroupMembers();
+	// ✅ 홈 버튼 기능
+function goHome() {
+  const adminId = localStorage.getItem("adminId");
+  if (!adminId) {
+    window.location.href = "index.html";
+    return;
+  }
+
+  // ✅ fromRecord=1 을 붙여서 돌아가기 → 자동로그인 생략
+  window.location.href = "index.html?fromRecord=1";
+}
+
+// ✅ 공유 버튼 기능
+function shareGroup() {
+  const currentUrl = window.location.href;
+  if (navigator.share) {
+    navigator.share({
+      title: document.getElementById("title").textContent,
+      text: "기도제목 페이지를 함께 보세요",
+      url: currentUrl,
+    }).catch(err => console.log("공유 취소됨:", err));
+  } else {
+    navigator.clipboard.writeText(currentUrl);
+    alert("📋 링크가 복사되었습니다!");
+  }
+}
+
+// ✅ textarea 높이 자동 보정 (안정형)
+function adjustHeight(el) {
+  if (!el) return;
+  el.style.height = "auto";
+  // scrollHeight가 0 또는 너무 작게 나오는 경우 대비
+  const sh = el.scrollHeight;
+  const h = sh < 40 ? 60 : sh + 8; // 최소 60px 보장
+  el.style.height = h + "px";
+}
+
+// ✅ 뒤로가기(bfcache) 복원 시 강력 보정 (PC 크롬 완전 대응)
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) {
+    console.log("[BFCache] 복원 감지 → 강제 리렌더 + 높이 보정");
+
+    // ✅ display 속성 재적용으로 브라우저 리플로우 유도 (Chrome 전용)
+    document.querySelectorAll(".member").forEach(el => {
+      el.style.display = "none";
+    });
+
+    setTimeout(() => {
+      document.querySelectorAll(".member").forEach(el => {
+        el.style.display = ""; // 원상복귀
+      });
+
+      // ✅ 리플로우 후 높이 재보정
+      document.querySelectorAll("textarea").forEach(adjustHeight);
+      console.log("✅ 복원 후 최종 높이 보정 완료");
+    }, 500); // 렌더링 안정 후 실행
+  }
+});
+
+// ✅ 초기 로드 시에도 한번 보정 (Safari용)
+window.addEventListener("load", () => {
+  setTimeout(() => {
+    document.querySelectorAll("textarea").forEach(adjustHeight);
+  }, 200);
+});
+
+// ✅ 뷰포트 변화(주소창 숨김, 회전 등)에도 높이 자동 재보정
+window.addEventListener("resize", () => {
+  setTimeout(() => {
+    document.querySelectorAll("textarea").forEach(adjustHeight);
+  }, 300);
+});
+
+/* ✅ 입력 시 자동 높이 + 저장버튼 활성화
+textarea.addEventListener("input", () => {
+  textarea.style.height = "auto";
+  textarea.style.height = textarea.scrollHeight + "px";
+  const btn = section.querySelector(".save-btn");
+  if (btn) {
+    btn.disabled = false;
+    btn.textContent = "저장";
+  }
+});
+*/
+
+  /* === 📝 응답노트 기능 === */
+  let currentMember = "";
+  let currentGroupId = "";
+
+  function openNote(member, groupId) {
+    currentMember = member;
+    currentGroupId = groupId;
+    document.getElementById("noteMemberName").textContent = `${member} 님의 응답 노트`;
+    document.getElementById("noteModal").style.display = "flex";
+
+    // 상태 버튼 선택 처리
+    document.querySelectorAll(".note-option").forEach(btn => {
+      btn.classList.remove("active");
+      btn.onclick = () => {
+        document.querySelectorAll(".note-option").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+      };
+    });
+
+    // 공개 설정 선택 시 비밀번호 입력창 토글
+    const privacySelect = document.getElementById("notePrivacy");
+    privacySelect.onchange = () => {
+      document.getElementById("notePasswordArea").style.display =
+        privacySelect.value === "private" ? "block" : "none";
+    };
+  }
+
+  function closeNote() {
+    document.getElementById("noteModal").style.display = "none";
+  }
+
+  async function saveNote() {
+  const selectedBtn = document.querySelector(".note-option.active");
+  if (!selectedBtn) return alert("응답 상태를 선택하세요.");
+
+  let status = selectedBtn.dataset.status;
+  if (status === "다른방향") status = "다른 방향으로 응답됨"; // 자동 변환
+
+  const memoRaw = document.getElementById("noteMemo").value.trim();
+  const privacy = document.getElementById("notePrivacy").value;
+  const password = document.getElementById("notePassword").value;
+
+  // ✅ 비밀번호 검증
+  if (privacy === "private" && password.length < 4) {
+    return alert("비공개 비밀번호를 4자 이상 입력하세요.");
+  }
+
+  // ✅ 줄바꿈 단위로 나누고, 빈줄 제거
+  const lines = memoRaw.split(/\n+/).map(t => t.trim()).filter(t => t !== "");
+  if (lines.length === 0) {
+    return alert("저장할 기도제목이 없습니다.");
+  }
+
+  // ✅ 각 줄을 개별 항목으로 저장
+  let successCount = 0;
+  for (const line of lines) {
+    const payload = {
+      mode: "saveNote",
+      groupId: currentGroupId,
+      member: currentMember,
+      prayer: line,      // 각 줄별 기도제목
+      status,
+      memo: line,
+      privacy,
+      password
+    };
+
+    try {
+      const res = await fetch(scriptURL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      const data = await res.json();
+      if (data.success) successCount++;
+    } catch (err) {
+      console.error("❌ 저장 오류:", err);
+    }
+  }
+
+  alert(`✅ ${successCount}건의 응답노트가 저장되었습니다.`);
+  closeNote();
+}
+
+  </script>
+  <!-- ✅ 토스터 로딩 메시지 -->
+<div id="toastLoading" class="toast-loading">
+  기도제목 불러오는 중...
+</div>
+<!-- 📝 응답 노트 모달 -->
+<div id="noteModal" class="modal" style="display:none;">
+  <div class="modal-content">
+    <h3 id="noteMemberName">응답 노트</h3>
+
+    <div class="note-section">
+      <label>응답 상태:</label>
+      <div class="note-options">
+        <button class="note-option" data-status="응답됨">🙏정확히 응답됨</button>
+        <button class="note-option" data-status="다른방향">✨다른 방향으로 응답됨</button>
+        <button class="note-option" data-status="대기">⏳ 대기중</button>
+        <button class="note-option" data-status="거절">🚫 거절하심</button>
+      </div>
+    </div>
+
+    <div class="note-section">
+      <label>메모:</label>
+      <textarea id="noteMemo" placeholder="응답에 대한 짧은 기록을 남겨보세요."></textarea>
+    </div>
+
+    <div class="note-section">
+      <label>공개 설정:</label>
+      <select id="notePrivacy">
+        <option value="public">🔓 공개</option>
+        <option value="private">🔒 비공개</option>
+      </select>
+    </div>
+
+    <div id="notePasswordArea" style="display:none;">
+      <input id="notePassword" type="password" placeholder="비공개용 비밀번호 (4자 이상)" />
+    </div>
+
+    <div class="modal-actions">
+      <button onclick="saveNote()">💾 저장</button>
+      <button onclick="closeNote()">닫기</button>
+    </div>
+  </div>
+</div>
+
+<div id="responseModal" class="modal" style="display:none;">
+  <div class="modal-content">
+    <h3 id="responseTitle">🙏 응답 기록</h3>
+    <div id="prayerList"></div>
+
+    <div id="privacyOptions" style="margin-top:15px;">
+      <label><input type="radio" name="privacy" value="public" checked> 공개</label>
+      <label><input type="radio" name="privacy" value="private"> 비공개</label>
+      <input type="password" id="privacyPwd" placeholder="비밀번호 (4자리)" maxlength="4"
+        style="display:none; margin-left:6px;">
+    </div>
+
+    <div style="text-align:center; margin-top:15px;">
+      <button onclick="saveAllResponses()" class="btn-save">저장</button>
+      <button onclick="closeResponseModal()" class="btn-close">닫기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+async function showPrayerNote(member, groupId) {
+  currentGroupId = groupId;  // ✅ 전역 변수에 할당 (다른 함수에서도 사용 가능)
+  document.getElementById("responseTitle").textContent = `🙏 ${member}님의 기도 응답`;
+  const modal = document.getElementById("responseModal");
+  modal.style.display = "flex";
+
+  const list = document.getElementById("prayerList");
+  list.innerHTML = `<p>불러오는 중...</p>`;
+
+  try {
+    console.log("📡 Fetch 호출 시도:", `${scriptURL}?mode=getPrayersAll&groupId=${groupId}`);
+    const res = await fetch(`${scriptURL}?mode=getPrayersAll&groupId=${groupId}`);
+    const prayers = await res.json();
+
+    const items = prayers.filter(p => p.멤버이름 === member);
+    if (items.length === 0) {
+      list.innerHTML = `<p>기도제목이 없습니다.</p>`;
+      return;
+    }
+
+    list.innerHTML = "";
+    for (const item of items) {
+  // 🔹 줄바꿈 기준으로 분리
+const lines = (item.기도제목 || "")
+  .split("\n")
+  .map(l => l.trim())
+  .filter(l => l !== ""); // 빈줄은 건너뜀
+
+list.innerHTML = "";
+
+// ✅ 각 줄의 기도제목 표시
+lines.forEach((line, i) => {
+  const div = document.createElement("div");
+  div.className = "prayer-item";
+
+  // ✅ 이미 번호가 있으면 그대로, 없으면 자동 번호 붙이기
+  const cleanLine = line.trim();
+  const textWithNumber = /^\d+\./.test(cleanLine)
+    ? cleanLine
+    : `${i + 1}. ${cleanLine}`;
+
+  // ✅ 기도제목 + 응답 버튼 표시
+  div.innerHTML = `
+    <div class="prayer-text">🕊️ ${textWithNumber}</div>
+    <div class="prayer-buttons">
+      <button class="btn-yes" onclick="setResponse(this, '${member}', '${cleanLine}', '응답됨')">응답됨</button>
+      <button class="btn-diff" onclick="setResponse(this, '${member}', '${cleanLine}', '다른 방향으로 응답됨')">다른 방향</button>
+      <button class="btn-wait" onclick="setResponse(this, '${member}', '${cleanLine}', '대기중')">대기중</button>
+      <button class="btn-no" onclick="setResponse(this, '${member}', '${cleanLine}', '거절')">거절</button>
+    </div>
+  `;
+
+  list.appendChild(div);
+});
+
+}
+
+  } catch (err) {
+    list.innerHTML = `<p>❌ 오류: ${err.message}</p>`;
+  }
+}
+
+function closeResponseModal() {
+  document.getElementById("responseModal").style.display = "none";
+}
+
+async function setResponse(btn, member, prayer, status) {
+  const parent = btn.closest(".prayer-item");
+  const buttons = parent.querySelector(".prayer-buttons");
+  buttons.style.display = "none";
+
+  // ✅ 상태 표시 + 수정 버튼
+  const result = document.createElement("div");
+  result.className = "result";
+  result.innerHTML = `✅ ${status} <button class="btn-edit" onclick="editResponse(this)">수정</button>`;
+  parent.appendChild(result);
+
+  // ✅ 저장
+  const payload = {
+    mode: "saveNote",
+    groupId: currentGroupId,
+    member,
+    prayer,
+    status,
+    privacy: "공개",
+  };
+
+  try {
+    const res = await fetch(scriptURL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    console.log("저장결과:", data);
+  } catch (err) {
+    console.error("저장오류:", err);
+  }
+}
+
+// 🔹 수정 버튼 동작
+function editResponse(btn) {
+  const parent = btn.closest(".prayer-item");
+  parent.querySelector(".result").remove();
+  const buttons = parent.querySelector(".prayer-buttons");
+  buttons.style.display = "flex";
+}
+// ✅ 비공개 선택 시 비밀번호 입력창 보이기
+document.addEventListener("change", e => {
+  if (e.target.name === "privacy") {
+    document.getElementById("privacyPwd").style.display =
+      e.target.value === "private" ? "inline-block" : "none";
+  }
+});
+
+// ✅ 전체 저장 버튼 (줄별 응답 상태를 한번에 저장)
+async function saveAllResponses() {
+  const privacy = document.querySelector("input[name='privacy']:checked").value;
+  const password = document.getElementById("privacyPwd").value;
+
+  if (privacy === "private" && password.length < 4) {
+    alert("비공개일 경우 비밀번호 4자 이상 입력 필요");
+    return;
+  }
+
+  alert("모든 응답이 저장되었습니다. (서버 저장 로직은 이후 통합)");
+  closeResponseModal();
+}
+
+</script>
+
+<style>
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+#prayerList .prayer-item {
+  padding: 10px;
+  border-bottom: 1px solid #ddd;
+  margin-bottom: 6px;
+}
+.prayer-buttons {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+.prayer-buttons button {
+  flex: 1;
+  border: none;
+  padding: 6px;
+  border-radius: 6px;
+  color: #fff;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+.btn-yes { background: #4caf50; }    /* 응답됨 */
+.btn-diff { background: #2196f3; }   /* 다른 방향 */
+.btn-wait { background: #ff9800; }   /* 대기 */
+.btn-no { background: #f44336; }     /* 거절 */
+.result {
+  margin-top: 8px;
+  font-size: 0.9rem;
+  font-weight: bold;
+  color: #333;
+}
+.prayer-item {
+  background: rgba(255,255,255,0.08);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin: 8px 0;
+  animation: fadeIn 0.3s ease;
+}
+.prayer-text { margin-bottom: 6px; }
+.prayer-buttons button {
+  border: none;
+  border-radius: 6px;
+  padding: 6px 8px;
+  margin-right: 4px;
+  color: #fff;
+  cursor: pointer;
+  font-size: 14px;
+}
+.btn-yes { background:#4caf50; }
+.btn-diff { background:#2196f3; }
+.btn-wait { background:#ff9800; }
+.btn-no { background:#f44336; }
+.result { margin-top:6px; color:#9f9; }
+.btn-edit {
+  margin-left: 8px;
+  background:none;
+  border:none;
+  color:#ffdf6b;
+  cursor:pointer;
+}
+/* ✅ 저장 / 닫기 버튼 통일 */
+.btn-save, .btn-close {
+  background: var(--blue);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 18px;
+  font-size: 15px;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+  min-width: 80px;
+}
+.btn-save:hover, .btn-close:hover {
+  background: var(--blue-dark);
+  transform: translateY(-1px);
+}
+
+</style>
+
+</body>
+</html>
+
+</body>
+</html>

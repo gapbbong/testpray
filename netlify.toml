@@ -1,0 +1,9 @@
+[build]
+  publish = "."            # ✅ 루트 전체를 정적 배포 대상에 포함
+  functions = "netlify/functions"
+
+[[redirects]]
+  from = "/api"
+  to = "/.netlify/functions/proxy"
+  status = 200
+  force = true
